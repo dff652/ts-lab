@@ -26,9 +26,9 @@ This file is the **single source of truth** for project planning. The session-in
 
 | Track | 内容 | Day 1 投入 | 状态 |
 |---|---|---|---|
-| **A 工程** | ts-lab 仓库 + backend/client SDK + baseline | 1-2 小时 | 🟡 骨架 ✅ + push 远程 ✅ + 文档全中文 ✅；SDK 抽取未启动（已发现 `backend/tests/examples/client.py` 509 行半成品） |
+| **A 工程** | ts-lab 仓库 + backend/client SDK + baseline | 1-2 小时 | 🟡 骨架 ✅ + push 远程 ✅ + 文档全中文 ✅ + venv/pytest ✅；已按 e2 新增 lab-local `TSPlatformClient`，baseline 未启动 |
 | **B 数据** | audit + 50 pilot 标注 + kappa | 1-2 小时 | 🔴 未开始 |
-| **C 平台** | ~~3 个 ts-platform issue + 跟进合并~~ → 直接实装 3 个 ts-platform 改动 | 1-2 小时 | 🟡 草稿完成；**单人维护，无需走 issue tracker**（详见下方 §"本次会话关键发现"） |
+| **C 平台** | ~~3 个 ts-platform issue + 跟进合并~~ → 直接实装 3 个 ts-platform 改动 | 1-2 小时 | 🟡 草稿完成；已复核 ts-platform v2.0.4：Issue 1/2 未落地，Issue 3 部分能力已有（raw_text 捕获 + raw_output/诊断预览），仍需按 lab 需求校准 API surface |
 
 **三轨必须 Day 1 同步启动**，不是顺序。
 
@@ -50,7 +50,7 @@ Track C Issue 2 ──────────────────→ chain_
 
 | 任务 | 实施窗口 | 阻塞 |
 |---|---|---|
-| ~~Issue 1 提交~~ → Issue 1 实装（#36） | 半天 | 待 Python 环境（#35）+ 拍板即可启动 |
+| ~~Issue 1 提交~~ → Issue 1 实装（#36） | 半天 | Python 环境已解除；SDK 走 e2，现可直接启动 |
 | Issue 2 实装 | 半天 | guided_json 跑通后再做更划算 |
 | Issue 3 实装 | 1-2 小时 | **紧迫性已降**，因 `vllm_client.py` 已 graceful 失败（详见 §"本次会话关键发现"） |
 | golden v1-pilot 完成（#13） | Day 10 | baseline 阻塞 |
@@ -288,22 +288,21 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - vLLM 0.17.1 + tensor-parallel-2 需要 `--disable-custom-all-reduce --enforce-eager` + `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:False`
 - ts-platform 已有 250+ pytest（`backend/tests/`，conftest 提供 `async_db / client / auth_headers` fixtures）
 
-## 本机环境现状（影响 #2 pytest）
+## 本机环境现状（2026-05-07 更新）
 
-- Python 3.12.3 已装，但**无 pip / 无 venv / 无 conda**
-- 装了 docker（无容器在跑）+ curl + wget + claude
-- ts-platform 在本机也无 venv，开发可能在别处（容器 / 别的机器）
-- ts-lab 跑 pytest（TODO #2）卡在 Python 环境 → 待决方案见 #35
+- env 已按 **o2** 拍板完成：系统安装 `python3-pip` + `python3-venv`，重建 `.venv`
+- 当前 `.venv` 为最小测试环境：`pytest` + `numpy`
+- `pytest tests/ -v` 已通过：34 项（5 smoke + 29 robust_parser）
+- 旧记录"无 pip / 无 venv / 无 conda，pytest 卡在环境"已失效；#35 / #2 已完成
 
-## 待决问题（合并问 / 等用户拍板）
+## 待决问题（已拍板）
 
 > **完整选项 / 推荐 / 连锁动作见 [docs/pending-decisions.md](docs/pending-decisions.md)**（2026-05-06 剥离）
 
 | 编号 | 问题 | 选项（详见 pending-decisions.md） |
 |---|---|---|
-| **env** | Python 环境（TODO #35） | o1 uv / o2 apt / o3 docker / o4 跳过 |
-| **e** | SDK 抽取路线（TODO #39） | e1 抽干净 package / e2 requests 薄壳 |
-| **l** | RC-10 沉淀 SOP（TODO #37） | l1 全保留 / l2 砍成两步 / l3 折中（flag + 自测） |
+| **e** | SDK 抽取路线（TODO #39） | ✅ 已选 e2：ts-lab requests 薄壳，正式 SDK 延后 |
+| **l** | RC-10 沉淀 SOP（TODO #37） | ✅ 已选 l2：自测 + merge 两步 |
 | **j** | Jira 项目 key | 单人维护下不需 Jira，**已自动失效** |
 
 ---
@@ -504,7 +503,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - [ ] **#15**（**降优先**）在 ts-platform 实现 `backend/client/`（auth / inference / data_pool / comparisons / results）
 - [ ] **#16**（**降优先**）重构 ts-platform `tests/` 改为 import client，验证 CI 通过
 
-> **#14-16 降优先理由**：2026-05-07 SDK=e2 拍板 —— ts-lab 内先用 `clients/ts_platform.py` requests 薄壳跑通 baseline + 至少 1 个 technique，验证 API surface 后再回头做正式 SDK 抽取，避免在未验证的 surface 上投 2-3 天 sunk cost。新增 [`clients/ts_platform.py`](clients/ts_platform.py) 骨架见 #46。
+> **#14-16 降优先理由**：2026-05-07 SDK=e2 拍板 —— ts-lab 内先用 `clients/ts_platform.py` / `ts_lab.clients.ts_platform` requests 薄壳跑通 baseline + 至少 1 个 technique，验证 API surface 后再回头做正式 SDK 抽取，避免在未验证的 surface 上投 2-3 天 sunk cost。新增 [`clients/ts_platform.py`](clients/ts_platform.py) 骨架见 #46；新增 `ts_lab.clients.ts_platform.TSPlatformClient` 可测试薄壳见 #47。
 - [ ] **#17** 实现 `eval/metrics.py`（按 RC-8 三种 F1 + per_data_type breakdown）
 - [ ] **#18** 实现 `eval/compare.py`（按 RC-8 paired_bootstrap / McNemar / comparison_table）
 - [ ] **#19** 实现 `techniques/vl_self_refinement/baseline.py`（单次 Qwen-VL 调用 via client SDK）
@@ -534,6 +533,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
   - o3：用 docker（需指定 image）
   - o4：跳过 pytest #2 直接进 #36（pytest 仅测 import + iou 函数，ceremony 含量极高）
 - [ ] **#36** 实装 Issue 1 —— `response_format` 透传到 ts-platform（**最高优先，半天**）
+  - 2026-05-06 复核 ts-platform v2.0.4：`APP_VERSION = "2.0.4"`，`call_qwen_vllm`/`call_vllm_api` 暂未支持 `response_format` / vLLM `guided_json`
   - 设计 spec：[docs/track-c/issue-1-response-format.md](docs/track-c/issue-1-response-format.md)（路径已纠正：`vllm_backend.py` 在 `adapters/` 下，**不在** `gpu_algorithms/`）
   - **Step 1**（10 min）读 5 文件：`adapters/vllm_backend.py`(107 行) + `adapters/vllm_client.py` payload 段 + `adapters/gpu_algorithms/qwen.py` + `api/inference_external.py` + `schemas/inference_service.py`
   - **Step 2**（30 min）改 10-20 行：vllm_client.py payload 加 `extra_body={"guided_json": schema}`；其余 4 文件参数透传 + Pydantic schema 加 `response_format: dict | None = None`
@@ -546,13 +546,14 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 
 ## 本次复审新增（2026-05-07，详见 §Code Review 2026-05-07）
 
-- [ ] **#40** 拍板 [docs/pending-decisions.md](docs/pending-decisions.md) 三项（env / SDK / SOP），按推荐 o1 + e2 + l2 执行连锁动作
+- [x] **#40** 拍板 [docs/pending-decisions.md](docs/pending-decisions.md) 三项（env / SDK / SOP），按 `o2 + e2 + l2` 执行连锁动作
 - [ ] **#41** 新建 `techniques/types.py`：`TimeSeriesInput` / `AnomalyInterval` / `Technique` Protocol，统一 8 个 technique 的 contract
 - [ ] **#42** 加 LICENSE（github.com/dff652/ts-lab 是公开仓，缺 LICENSE 是 hygiene 问题）
 - [ ] **#43** 重审 `pyproject.toml` 依赖：每条加注释说明给哪个 technique 用，或暂删未用条目（参考 llm-platform 同日清 ts-platform 死依赖的判断标准）
 - [ ] **#44** README.md 「Development Status (2026-04-26)」日期改为 `see TODO.md` 或脚本生成，避免每次同步
 - [x] **#45** 评估 Function Calling 作为第 8 种 technique — 2026-05-07 创建（低优先 nice-to-have，等 guided_json 跑出 baseline 数据后决策；详见 §技术路线讨论补遗）
 - [~] **#46** 新建 `clients/ts_platform.py` requests 薄壳（**SDK=e2 连锁动作**）—— 骨架就绪：`auth_headers()` + `infer()` + `list_data_pool()` + `get_results()` 几个核心 stub，等环境 + ts-platform Issue 1 实装后填实现
+- [x] **#47** 新建 `ts_lab.clients.ts_platform.TSPlatformClient` 可测试 requests 薄壳（**SDK=e2 连锁动作**）—— 覆盖 auth / methods / inference / with-data / get_result，单测覆盖 payload/header/with-data validation
 
 ## Sink — 沉淀回 ts-platform（按 l2 简化流程，2026-05-07 拍板）
 
@@ -612,6 +613,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - 2026-05-07 增补 §Code Review 2026-05-07 节（来自 llm-platform session 间隙的 ts-lab 复审）+ 4 个新 TODO 项（#40-#43）+ #2 #14-16 #35 #36 #39 状态实际未变，仍待 pending-decisions 拍板
 - 2026-05-07 #23 robust_parser Tier 1-4 实装 + 29 单元测试通过；Tier 5 框架就绪；env 走 o2 路线（apt 装 python3-pip + python3-venv，重建 .venv），#35 隐式按 o2 推进。bug 修：tier 2 在散文输入上的空 list 误判（详见 commit）
 - 2026-05-07 ✅ pending-decisions.md 三项正式拍板 `o2 + e2 + l2`：#35（env）#37（SOP）#39（SDK）全部完成；#14-16 降优先；#31-34 简化为两步（#32/#33 删除）；新增 #46（建 clients/ts_platform.py 薄壳骨架）
+- 2026-05-07 rebase 合入 lab-local `ts_lab.clients.ts_platform.TSPlatformClient` + `tests/test_ts_platform_client.py`，保留上游 `o2 + e2 + l2` 决策不回退到旧的 `o1 + e2 + l3`
 
 ---
 
@@ -626,7 +628,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - [docs/reproducibility.md](docs/reproducibility.md) — 复现 SOP（中文）
 - [docs/experiments/template.md](docs/experiments/template.md) — 实验报告模板（中文）
 - [docs/track-c/](docs/track-c/) — ts-platform 改动设计 spec（3 份，已转单人维护视角）
-- [docs/pending-decisions.md](docs/pending-decisions.md) — 待决问题清单（env / SDK / SOP，2026-05-06）
+- [docs/pending-decisions.md](docs/pending-decisions.md) — 决策记录（env=o2，SDK=e2，SOP=l2）
 
 ## ts-platform（治理 / 设计决策）
 - [design-vl-self-refinement.md](../ts-platform/docs/design-vl-self-refinement.md) — 主设计 ⭐

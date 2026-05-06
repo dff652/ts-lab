@@ -47,13 +47,14 @@ python -m benchmarks.scripts.audit
 python -m benchmarks.run_benchmark --technique baseline
 ```
 
-## Development Status (2026-04-26)
+## Development Status (2026-05-07)
 
 | Track | Component | Status |
 |---|---|---|
 | A | Repo skeleton + push origin/main + docs 中文化 | ✅ |
-| A | backend/client SDK extraction | 🟡 starting point exists: `ts-platform/backend/tests/examples/client.py` (509 lines) |
-| A | baseline runner | 🔴 not started (blocked on SDK route decision e1/e2) |
+| A | SDK route | ✅ selected e2: lab-local requests thin client first, formal ts-platform SDK later |
+| A | `ts_lab.clients.ts_platform.TSPlatformClient` | ✅ minimal wrapper for auth / methods / inference / with-data / get_result |
+| A | baseline runner | 🔴 not started |
 | B | Data audit | 🔴 not started |
 | B | Golden dataset (50 pilot) | 🔴 not started |
 | C | ts-platform Issue 1 (response_format) | 🟡 spec ready, **direct implementation pending** (#36, half-day) |
