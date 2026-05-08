@@ -506,7 +506,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 > **#14-16 降优先理由**：2026-05-07 SDK=e2 拍板 —— ts-lab 内先用 `clients/ts_platform.py` / `ts_lab.clients.ts_platform` requests 薄壳跑通 baseline + 至少 1 个 technique，验证 API surface 后再回头做正式 SDK 抽取，避免在未验证的 surface 上投 2-3 天 sunk cost。新增 [`clients/ts_platform.py`](clients/ts_platform.py) 骨架见 #46；新增 `ts_lab.clients.ts_platform.TSPlatformClient` 可测试薄壳见 #47。
 - [ ] **#17** 实现 `eval/metrics.py`（按 RC-8 三种 F1 + per_data_type breakdown）
 - [ ] **#18** 实现 `eval/compare.py`（按 RC-8 paired_bootstrap / McNemar / comparison_table）
-- [ ] **#19** 实现 `techniques/vl_self_refinement/baseline.py`（单次 Qwen-VL 调用 via client SDK）
+- [x] **#19** 实现 `techniques/vl_self_refinement/baseline.py`（单次 Qwen-VL 调用 via client SDK）—— 2026-05-08 实装。`detect(series_id, *, client=ts_platform, **params)` 通过依赖注入支持 mock 测试；定义 `InferenceFailure` 异常携带 error_code + raw_text（后者是 robust_parser technique 的入口）。9 个单元测试覆盖 happy path / 失败路径 / client contract 违反 / vs robust_parser 对照实验
 - [ ] **#20** 实现 `benchmarks/run_benchmark.py` CLI runner 含 manifest 输出
 - [ ] **#21** 在 golden v1-pilot 上跑 baseline 3 次，确立 F1 方差基线
 - [ ] **#22** 应用 RC-5 baseline-F1 决策树
@@ -614,6 +614,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - 2026-05-07 #23 robust_parser Tier 1-4 实装 + 29 单元测试通过；Tier 5 框架就绪；env 走 o2 路线（apt 装 python3-pip + python3-venv，重建 .venv），#35 隐式按 o2 推进。bug 修：tier 2 在散文输入上的空 list 误判（详见 commit）
 - 2026-05-07 ✅ pending-decisions.md 三项正式拍板 `o2 + e2 + l2`：#35（env）#37（SOP）#39（SDK）全部完成；#14-16 降优先；#31-34 简化为两步（#32/#33 删除）；新增 #46（建 clients/ts_platform.py 薄壳骨架）
 - 2026-05-07 rebase 合入 lab-local `ts_lab.clients.ts_platform.TSPlatformClient` + `tests/test_ts_platform_client.py`，保留上游 `o2 + e2 + l2` 决策不回退到旧的 `o1 + e2 + l3`
+- 2026-05-08 #19 baseline.py 实装（依赖注入 client，mock 跑通，9 个单元测试）。InferenceFailure 异常显式携带 raw_text 衔接 robust_parser technique 的对照实验
 
 ---
 
