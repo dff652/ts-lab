@@ -1,35 +1,31 @@
-"""ts-platform REST API 薄壳客户端（requests 实现）。
+"""ts-lab 侧推理适配器（lab adapter，e2 路线）。
 
-SDK 路线 = e2（[docs/pending-decisions.md](../docs/pending-decisions.md) 2026-05-07）。
+把 baseline / technique 用的 `infer(series_id, ...)` 契约，桥接到平台 inline 推理：
+  series_id → 本地 golden dataset 取数 → TSPlatformClient.infer_with_data
+            → normalize_result → InferResult
 
-骨架原则：
-  - 每个 API 一个函数，签名稳定即可，实现 5-10 行
-  - 凭据从环境变量读：`TS_PLATFORM_BASE_URL` + `TS_PLATFORM_API_KEY`
-  - 不做 retry / 限流 / 重试 等 production-quality 机制 —— 那是 #14-16 抽
-    正式 SDK 时的事
-  - 所有失败显式 raise（遵循工程原则 1：显式失败优于隐式兜底）
-  - **不**写 `except: pass` silent swallow（呼应 llm-platform engineering-
-    principles.md 原则 2 + ts-lab Code Review §🔴.A）
+数据路线（2026-06-15 拍板）：**本地 loader + with-data**（golden dataset 在本地；平台真实
+端点是 /api/v1/inference/with-data）。详见 docs/api-migration-plan.md §B1 + docs/integration-sop.md。
 
-阻塞情况：
-  - `infer(..., response_format=...)` 字段透传依赖 ts-platform Issue 1 实装（#36）
-  - `infer(..., return_rendered_image=...)` 依赖 ts-platform Issue 2（#4.2）
-  - `get_raw_model_output()` 依赖 ts-platform Issue 3（#4.3）
+凭据从环境变量读：
+  TS_PLATFORM_BASE_URL（默认 http://localhost:8100）+ TS_PLATFORM_API_KEY（缺失即 RuntimeError）。
 
-当前所有函数均 raise NotImplementedError，等环境 + Issue 1 后填实现。
+工程原则：失败显式 raise（不静默兜底）；未就绪能力（依赖平台 A4）给精确 NotImplementedError。
 """
 from __future__ import annotations
 
 import os
-from typing import Any, TypedDict
+from typing import Any
 
+# 单一事实源：InferResult 类型定义在 techniques.types（此处 re-export 兼容旧引用）。
+from techniques.types import InferResult  # noqa: F401
+from ts_lab.clients.ts_platform import TSPlatformClient
 
-# ---------------------------------------------------------------------------
-# 配置 + 凭据
-# ---------------------------------------------------------------------------
+DEFAULT_BASE_URL = "http://localhost:8100"  # ts-platform dev 端口（与 evaluator / SOP 一致）
+DEFAULT_TIMEOUT = 120
+DEFAULT_METHOD = "qwen"
 
-DEFAULT_BASE_URL = "http://localhost:8000"  # ts-platform dev 默认端口
-DEFAULT_TIMEOUT = 120  # 推理任务可能慢
+_client: TSPlatformClient | None = None
 
 
 def _base_url() -> str:
@@ -47,29 +43,22 @@ def _api_key() -> str:
     return key
 
 
-def _auth_headers() -> dict[str, str]:
-    return {"Authorization": f"Bearer {_api_key()}", "Content-Type": "application/json"}
+def get_client() -> TSPlatformClient:
+    """惰性构造并复用 TSPlatformClient（凭据从环境变量取）。"""
+    global _client
+    if _client is None:
+        _client = TSPlatformClient(_base_url(), api_key=_api_key(), timeout=600)
+    return _client
+
+
+def _load_series(series_id: str) -> dict[str, Any]:
+    from benchmarks.golden_dataset.loader import load_series  # 惰性，避免 import 期耦合
+    return load_series(series_id)
 
 
 # ---------------------------------------------------------------------------
-# 推理（核心）
+# 推理（核心）—— baseline / technique 的依赖注入入口
 # ---------------------------------------------------------------------------
-
-class InferResult(TypedDict):
-    """ts-platform 推理任务结果。
-
-    注：raw_text 字段依赖 ts-platform Issue 3（#4.3）持久化到 DB +
-    通过 API 返回。当前 vllm_client.py:303-339 已 graceful 捕获，
-    只是没暴露在 results API。
-    """
-
-    success: bool
-    detected_anomalies: list[dict] | None  # 解析后区间，失败时 None
-    raw_text: str | None                   # 原始模型输出（依赖 Issue 3）
-    error_code: str | None
-    error_message: str | None
-    latency_ms: int | None
-
 
 def infer(
     series_id: str,
@@ -78,106 +67,75 @@ def infer(
     response_format: dict | None = None,
     return_rendered_image: bool = False,
     timeout: int = DEFAULT_TIMEOUT,
+    client: Any = None,
+    loader: Any = None,
 ) -> InferResult:
-    """对单条时序触发 Qwen-VL 推理，返回结果。
+    """对单条本地序列触发平台 Qwen-VL 推理，返回归一化 InferResult。
 
     Args:
-        series_id: ts-platform data_pool 中的序列 ID。
+        series_id: 本地 golden dataset 序列 ID。
         inference_mode: "text" | "grounding"。
-        response_format: vLLM guided_json schema（依赖 ts-platform Issue 1）。
-        return_rendered_image: 是否回传渲染图（依赖 ts-platform Issue 2）。
-        timeout: HTTP 超时（秒）。
+        response_format: 结构化输出 schema（透传到 options.method_config；依赖平台 A1）。
+        return_rendered_image: 是否回传渲染图（依赖平台 A2/Issue 2）。
+        timeout: 异步轮询最大等待（秒）。
+        client / loader: 可注入（测试用；默认环境客户端 + golden loader）。
 
     Returns:
-        InferResult dict.
-
-    Raises:
-        RuntimeError: 凭据缺失。
-        requests.HTTPError: ts-platform 4xx/5xx。
-        requests.Timeout: 推理超时。
-
-    实施提示（待 Issue 1 + 环境就绪后填）:
-        import requests
-        url = f"{_base_url()}/api/v1/inference/external"
-        body = {
-            "series_id": series_id,
-            "inference_mode": inference_mode,
-            "response_format": response_format,
-            "return_rendered_image": return_rendered_image,
-        }
-        body = {k: v for k, v in body.items() if v is not None}
-        resp = requests.post(url, json=body, headers=_auth_headers(), timeout=timeout)
-        resp.raise_for_status()
-        return resp.json()
+        InferResult（success/detected_anomalies(index 区间)/raw_text/error_*/latency_ms）。
     """
+    series = (loader or _load_series)(series_id)
+    cli = client or get_client()
+    resp = cli.infer_with_data(
+        method=DEFAULT_METHOD,
+        point_name=series_id,
+        values=series["values"],
+        timestamps=series["timestamps"],
+        response_format=response_format,
+        inference_mode=inference_mode,
+        async_mode=True,
+        poll_timeout=timeout,
+    )
+    return cli.normalize_result(resp, point_name=series_id, timestamps=series["timestamps"])
+
+
+# ---------------------------------------------------------------------------
+# 数据池（本地 golden dataset）
+# ---------------------------------------------------------------------------
+
+def list_data_pool(page: int = 1, page_size: int = 50, *, data_type: str | None = None) -> dict[str, Any]:
+    """列本地 golden dataset 序列（lab data pool）。返回 {"items": [...], "total": int}。"""
+    from benchmarks.golden_dataset.loader import list_series
+    ids = list_series()
+    start = (page - 1) * page_size
+    return {"items": ids[start:start + page_size], "total": len(ids)}
+
+
+def get_series(series_id: str) -> dict[str, Any]:
+    """本地 golden 序列详情（values/timestamps/data_type/ground_truth）。"""
+    return _load_series(series_id)
+
+
+# ---------------------------------------------------------------------------
+# 结果 / 原始输出
+# ---------------------------------------------------------------------------
+
+def get_results(series_id: str | None = None, *, page: int = 1, page_size: int = 50) -> dict[str, Any]:
     raise NotImplementedError(
-        "Pending: ts-platform Issue 1 实装（#36）+ 环境凭据。"
-        "签名已稳定，调用方可先按此 contract 编程。"
+        "Pending: 平台 results 查询端点接入。baseline 走 infer() 即时结果，暂不需要历史查询。"
+    )
+
+
+def get_raw_model_output(result_id: int) -> str | None:
+    raise NotImplementedError(
+        "Pending: 依赖平台 A4（raw_model_output 落库 + API 暴露）。就绪后 infer() 的 "
+        "InferResult['raw_text'] 即含原始输出，无需单独查询。"
     )
 
 
 # ---------------------------------------------------------------------------
-# 数据池
-# ---------------------------------------------------------------------------
-
-def list_data_pool(
-    page: int = 1,
-    page_size: int = 50,
-    *,
-    data_type: str | None = None,
-) -> dict[str, Any]:
-    """分页列出 data_pool 序列。返回 `{"items": [...], "total": int}`。
-
-    实施提示:
-        url = f"{_base_url()}/api/v1/data-pool"
-        params = {"page": page, "page_size": page_size}
-        if data_type: params["data_type"] = data_type
-        resp = requests.get(url, params=params, headers=_auth_headers(), timeout=30)
-        resp.raise_for_status()
-        return resp.json()
-    """
-    raise NotImplementedError("Pending: 环境就绪后填（无上游 issue 阻塞）")
-
-
-def get_series(series_id: str) -> dict[str, Any]:
-    """获取单条序列详情（含 values, timestamps, data_type, length）。"""
-    raise NotImplementedError("Pending: 环境就绪后填")
-
-
-# ---------------------------------------------------------------------------
-# 结果
-# ---------------------------------------------------------------------------
-
-def get_results(
-    series_id: str | None = None,
-    *,
-    page: int = 1,
-    page_size: int = 50,
-) -> dict[str, Any]:
-    """查推理结果（含历史 raw_model_output 若 Issue 3 已合）。"""
-    raise NotImplementedError("Pending: 环境就绪后填；raw_model_output 字段依赖 Issue 3")
-
-
-def get_raw_model_output(result_id: int) -> str | None:
-    """获取单次推理的原始 VL 输出文本（用于 robust_parser fixture 收集）。
-
-    依赖 ts-platform Issue 3 实装（#4.3 raw_model_output DB 列 + API 暴露）。
-    Issue 3 紧迫性已降（vllm_client 已 graceful 捕获），但持久化到 DB 仍需补。
-    """
-    raise NotImplementedError("Pending: ts-platform Issue 3（#4.3）实装")
-
-
-# ---------------------------------------------------------------------------
-# 健康检查（最简单的烟测，环境就绪后第一个能跑的函数）
+# 健康检查
 # ---------------------------------------------------------------------------
 
 def health() -> dict[str, Any]:
-    """ts-platform 健康检查。环境就绪后用此函数烟测连通性。
-
-    实施提示:
-        url = f"{_base_url()}/api/v1/health"
-        resp = requests.get(url, timeout=5)
-        resp.raise_for_status()
-        return resp.json()
-    """
-    raise NotImplementedError("Pending: 环境就绪后填（最先该填的，零依赖）")
+    """ts-platform 连通性烟测（环境就绪后第一个该跑的函数）。"""
+    return get_client().health()

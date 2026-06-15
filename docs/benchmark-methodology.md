@@ -1,8 +1,21 @@
 # 评测方法论
 
-> **状态**：TODO —— 在首次跑 baseline 之前定稿。
+> **状态**：区间语义已 FINAL（2026-06-15，inclusive-inclusive，对齐 ts_quality）；其余 F1 定义在首次跑 baseline 前定稿。
 
 本文档对 **F1 定义**具有权威性。`eval/metrics.py` 中的代码必须与之一致。
+
+## 区间语义（统一约定，2026-06-15）
+
+所有区间 `[start, end]` 一律 **inclusive-inclusive**（两端均含），与官方算法包
+**ts_quality** 一致（`ts_quality.evaluation.metrics.intervals_to_binary_labels`
+用 `binary[start:end+1] = 1`）。
+
+- 推论：`[0,10]` 覆盖 11 个点；相邻区间 `[0,10]` 与 `[10,20]` 共享端点 10 → 重叠 1 点（IoU≠0）。
+- **Point-level F1 委托 `ts_quality.evaluation.calculate_combined_metrics`**（平台 canonical
+  指标），保证 ts-lab benchmark 数字与平台、与「+3% F1 沉淀」判据**可比**。
+- Range-based F1 / IoU 在 `eval/metrics.py` 本地实现，但基于同一 inclusive 语义。
+- ⚠️ 历史：`iou()` 曾用 e-exclusive 语义，已于 2026-06-15 改为 inclusive 并更新本文档；
+  任何已跑 baseline 数字须在新语义下**重跑**后才可比较。
 
 ## 指标
 

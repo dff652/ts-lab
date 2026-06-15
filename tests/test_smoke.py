@@ -45,14 +45,14 @@ def test_imports_clients():
 
 
 def test_iou_basic():
-    """IoU correctness — only metric implemented at skeleton stage."""
+    """IoU correctness — [start, end] inclusive-inclusive（对齐 ts_quality）。"""
     from eval.metrics import iou
 
-    assert iou((0, 10), (5, 15)) == 5 / 15
-    assert iou((0, 10), (10, 20)) == 0.0
+    assert iou((0, 10), (5, 15)) == 6 / 16     # inter=6 (5..10), union=16 (0..15)
+    assert iou((0, 10), (10, 20)) == 1 / 21    # 共享端点 10 → 重叠 1 点（非 0）
     assert iou((0, 10), (0, 10)) == 1.0
-    assert iou((0, 10), (20, 30)) == 0.0
-    assert iou((5, 15), (0, 10)) == 5 / 15  # symmetry
+    assert iou((0, 10), (20, 30)) == 0.0       # 不相交
+    assert iou((5, 15), (0, 10)) == 6 / 16     # symmetry
 
 
 def test_guided_json_schema_shape():

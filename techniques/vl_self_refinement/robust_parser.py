@@ -21,13 +21,13 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Callable, TypedDict
+from typing import Callable
 
+# 单一事实源：AnomalyInterval 定义在 techniques.types（区间 [start,end] inclusive）。
+# 这里 re-export 以保持既有 `from ...robust_parser import AnomalyInterval` 调用不变。
+from techniques.types import AnomalyInterval
 
-class AnomalyInterval(TypedDict):
-    interval: list[int]
-    type: str
-    reason: str
+__all__ = ["AnomalyInterval", "ParseFailure", "parse"]
 
 
 class ParseFailure(Exception):

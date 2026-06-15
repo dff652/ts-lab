@@ -615,6 +615,9 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - 2026-05-07 ✅ pending-decisions.md 三项正式拍板 `o2 + e2 + l2`：#35（env）#37（SOP）#39（SDK）全部完成；#14-16 降优先；#31-34 简化为两步（#32/#33 删除）；新增 #46（建 clients/ts_platform.py 薄壳骨架）
 - 2026-05-07 rebase 合入 lab-local `ts_lab.clients.ts_platform.TSPlatformClient` + `tests/test_ts_platform_client.py`，保留上游 `o2 + e2 + l2` 决策不回退到旧的 `o1 + e2 + l3`
 - 2026-05-08 #19 baseline.py 实装（依赖注入 client，mock 跑通，9 个单元测试）。InferenceFailure 异常显式携带 raw_text 衔接 robust_parser technique 的对照实验
+- 2026-06-15 **API 迁移 + Phase 1 地基**：生产改接远端 OpenAI 兼容 API（不提供 GPU、不用 vLLM）。完成评估方案（权威文档 `ts-platform/docs/designs/design-api-inference-migration.md` + lab `docs/api-migration-plan.md` + `docs/integration-sop.md` 联调 SOP）。落地：`techniques/types.py`（类型契约，区间 inclusive）、`eval/metrics.py`（iou 改 inclusive + point_f1 委托 ts_quality + range_f1/per_data_type）、`ts_lab/clients/ts_platform.py`（vendor ts-quality-evaluator 客户端 + response_format 透传/poll/normalize_result）、`clients/ts_platform.py`（series_id→本地 loader→with-data 适配器）、`benchmarks/golden_dataset/loader.py`。加依赖 `ts_quality>=0.6.3`。
+- 2026-06-15 **2B 统计检验**：`eval/compare.py` 实装 paired_bootstrap / mcnemar / comparison_table（RC-8 口径）。
+- 2026-06-15 **Phase 3 runner 雏形**：`benchmarks/run_benchmark.py` 实装（动态加载技术 → loader 取样 → metrics(per data_type) → compare → CSV+MD；`--mock` 离线冒烟）。新增 `tests/{test_metrics,test_compare,test_loader_and_adapter,test_run_benchmark}.py`。⚠️ iou 语义变更（e-exclusive→inclusive），已记录 benchmark-methodology.md，已跑 baseline 数字须重跑。当前瓶颈 = Track B golden dataset（仍 0 样本）。
 
 ---
 

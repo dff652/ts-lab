@@ -12,7 +12,7 @@ This is a **harness** (Python decides control flow, LLM is called as a function)
 
 - **Design doc**: [ts-platform/docs/design-vl-self-refinement.md](../ts-platform/docs/design-vl-self-refinement.md) ⭐ read this first
 - **Discussion archive**: [ts-platform/docs/session-2026-04-25.md](../ts-platform/docs/session-2026-04-25.md)
-- **Status**: Pilot — Day 1 skeleton
+- **Status**: Phase 1 foundation complete (2026-06-15) — types/metrics/client/loader landed; see [docs/api-migration-plan.md](docs/api-migration-plan.md) §8 + roadmap in [ts-platform design §9](../../ts-platform/docs/designs/design-api-inference-migration.md)
 
 ## Project Structure
 
@@ -47,16 +47,19 @@ python -m benchmarks.scripts.audit
 python -m benchmarks.run_benchmark --technique baseline
 ```
 
-## Development Status (2026-05-07)
+## Development Status (2026-06-15)
 
 | Track | Component | Status |
 |---|---|---|
 | A | Repo skeleton + push origin/main + docs 中文化 | ✅ |
 | A | SDK route | ✅ selected e2: lab-local requests thin client first, formal ts-platform SDK later |
 | A | `ts_lab.clients.ts_platform.TSPlatformClient` | ✅ minimal wrapper for auth / methods / inference / with-data / get_result |
-| A | baseline runner | 🔴 not started |
-| B | Data audit | 🔴 not started |
-| B | Golden dataset (50 pilot) | 🔴 not started |
+| A | Type contract (`techniques/types.py`: InferResult/AnomalyInterval/Protocols, interval inclusive) | ✅ 2026-06-15 |
+| A | Metrics aligned to ts_quality (`eval/metrics.py`: iou inclusive + point_f1 委托 + range_f1) | ✅ 2026-06-15 |
+| A | Golden loader + lab adapter (`benchmarks/golden_dataset/loader.py`, `clients/ts_platform.py`) | ✅ 2026-06-15 |
+| A | `baseline.detect` ✅ / benchmark runner (`run_benchmark.py`) | ✅ skeleton + `--mock` smoke; real run pending golden data |
+| A | Statistical tests (`eval/compare.py`: paired_bootstrap/mcnemar/comparison_table) | ✅ 2026-06-15 |
+| B | Data audit + Golden dataset (50 pilot) | 🔴 **critical-path bottleneck** (manifest samples=0) |
 | C | ts-platform Issue 1 (response_format) | 🟡 spec ready, **direct implementation pending** (#36, half-day) |
 | C | ts-platform Issue 2 (rendered image) | 🟡 spec ready, direct implementation (#4.2, half-day) |
 | C | ts-platform Issue 3 (raw VL output) | 🟡 spec ready but **urgency reduced** — `vllm_client` already gracefully captures `raw_text`; only DB persistence missing |
@@ -67,15 +70,16 @@ python -m benchmarks.run_benchmark --technique baseline
 
 Priority order (per design doc §15.6):
 
-1. **robust_parser** — zero dependency, immediate value
-2. **guided_json** — blocked on Issue 1
-3. **baseline benchmark** — pre-requisite for everything else
-4. **self_consistency** — simple and quantifiable
-5. **chain_of_zoom** — most promising, blocked on Issue 2
-6. **self_critique** — incremental
-7. **format_locking (few-shot)** — incremental
+0. **robust_parser** Tier 1-4 ✅ done (Tier 5 needs only baseline `llm_rewrite_fn` — **no platform dep**)
+1. **golden dataset (Track B)** 🔴 — critical-path bottleneck, prereq for everything
+2. **baseline benchmark** — after golden dataset + `eval/compare`
+3. **guided_json** — needs platform A1 (`response_format`)
+4. **self_consistency / self_critique / format_locking / token_budget** — no platform dep, after baseline
+5. **chain_of_zoom** — most promising but most complex, needs platform A3; **do last**
 
 **Do NOT start chain_of_zoom first** — it depends on everything above.
+
+完整两仓路线图（owner / 并行 / 关键路径，含对抗校验修正）见 [ts-platform/docs/designs/design-api-inference-migration.md](../../ts-platform/docs/designs/design-api-inference-migration.md) §9。
 
 ## Naming Convention
 
