@@ -135,6 +135,31 @@ class TSPlatformClient:
         return self._post("/inference", payload)
 
     # ---- 推理（inline 数据，benchmark 主路径）------------------------------
+    def _prepare_data_payload(
+        self,
+        *,
+        method: str,
+        point_name: str,
+        values: list[float],
+        timestamps: list[str],
+        options: dict[str, Any] | None = None,
+        response_format: dict | None = None,
+        inference_mode: str | None = None,
+        model_name: str | None = None,
+        external_task_id: str | None = None,
+    ) -> dict[str, Any]:
+        """校验等长 + 注入 method_config + 组 with-data payload（infer_with_data / submit_with_data 共用）。"""
+        if len(values) != len(timestamps):
+            raise ValueError("values and timestamps must have the same length")
+        return self._build_data_payload(
+            method=method, point_name=point_name, values=values, timestamps=timestamps,
+            options=self._with_method_config(
+                options, response_format=response_format,
+                inference_mode=inference_mode, model_name=model_name,
+            ),
+            external_task_id=external_task_id,
+        )
+
     def infer_with_data(
         self,
         *,
@@ -151,15 +176,10 @@ class TSPlatformClient:
         poll_interval: float = 2.0,
         poll_timeout: float = 600.0,
     ) -> dict[str, Any]:
-        if len(values) != len(timestamps):
-            raise ValueError("values and timestamps must have the same length")
-        payload = self._build_data_payload(
+        payload = self._prepare_data_payload(
             method=method, point_name=point_name, values=values, timestamps=timestamps,
-            options=self._with_method_config(
-                options, response_format=response_format,
-                inference_mode=inference_mode, model_name=model_name,
-            ),
-            external_task_id=external_task_id,
+            options=options, response_format=response_format,
+            inference_mode=inference_mode, model_name=model_name, external_task_id=external_task_id,
         )
         if async_mode:
             return self._submit_and_poll("/inference/with-data", payload, poll_interval, poll_timeout)
@@ -179,15 +199,10 @@ class TSPlatformClient:
         external_task_id: str | None = None,
     ) -> str:
         """只提交异步任务，返回 run_id（配合 poll_result 实现并行 / fire-and-forget）。"""
-        if len(values) != len(timestamps):
-            raise ValueError("values and timestamps must have the same length")
-        payload = self._build_data_payload(
+        payload = self._prepare_data_payload(
             method=method, point_name=point_name, values=values, timestamps=timestamps,
-            options=self._with_method_config(
-                options, response_format=response_format,
-                inference_mode=inference_mode, model_name=model_name,
-            ),
-            external_task_id=external_task_id,
+            options=options, response_format=response_format,
+            inference_mode=inference_mode, model_name=model_name, external_task_id=external_task_id,
         )
         data = self._post("/inference/with-data?async=true", payload, read_timeout=30)
         run_id = data.get("run_id", "")
@@ -216,9 +231,8 @@ class TSPlatformClient:
                     headers=self._headers(),
                     timeout=(self.timeout[0], 10),
                 )
-            except (requests.Timeout, requests.ConnectionError) as e:
-                # 轮询期网络波动不立刻失败，下次再试
-                _ = describe_platform_error(e)
+            except (requests.Timeout, requests.ConnectionError):
+                # 轮询期网络波动不立刻失败，下次再试（超过 poll_timeout 才 raise）
                 time.sleep(poll_interval)
                 continue
 
@@ -283,7 +297,11 @@ class TSPlatformClient:
     def _annotations_to_intervals(
         annotations: list[dict], timestamps: list[str] | None
     ) -> list[dict[str, Any]]:
-        """annotations → [{interval:[s,e] inclusive, type, reason}]。支持 index / 时间戳两种形态。"""
+        """annotations → [{interval:[s,e] inclusive, type, reason}]。
+
+        两种实证形态：index 区间（`interval`，raw 输出）/ 时间戳区间（`start_time`/`end_time`，平台
+        annotations）。真实契约待平台 A1/A3 联调后收敛固定（见 docs/integration-sop.md）。
+        """
         ts_index = {t: i for i, t in enumerate(timestamps)} if timestamps else {}
         out: list[dict[str, Any]] = []
         for a in annotations:
@@ -291,8 +309,6 @@ class TSPlatformClient:
                 continue
             if "interval" in a and isinstance(a["interval"], (list, tuple)) and len(a["interval"]) == 2:
                 s, e = int(a["interval"][0]), int(a["interval"][1])
-            elif "start" in a and "end" in a:
-                s, e = int(a["start"]), int(a["end"])
             elif "start_time" in a and "end_time" in a and ts_index:
                 s = ts_index.get(a["start_time"])
                 e = ts_index.get(a["end_time"])

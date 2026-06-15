@@ -115,6 +115,7 @@ def evaluate_sample(
 
 
 def _mean(vals: list) -> float | None:
+    """均值，跳过非数值（如 ts_quality 未装时 point_f1 为 None）；无数值返回 None。"""
     nums = [v for v in vals if isinstance(v, (int, float))]
     return round(sum(nums) / len(nums), 4) if nums else None
 
@@ -124,16 +125,17 @@ _AGG_FIELDS = ("f1", "f1_iou03", "point_f1", "precision", "recall", "mean_iou", 
 
 def aggregate(per_sample: list[dict]) -> dict:
     """总体 + 按 data_type 的均值聚合。"""
-    overall = {f: _mean([r[f] for r in per_sample]) for f in _AGG_FIELDS}
-    overall["n"] = len(per_sample)
-    overall["error_count"] = sum(1 for r in per_sample if r.get("error"))
+    def _agg(rows: list[dict]) -> dict:
+        d = {f: _mean([r[f] for r in rows]) for f in _AGG_FIELDS}
+        d["n"] = len(rows)
+        return d
 
-    by_type: dict[str, dict] = {}
-    types = sorted({r["data_type"] for r in per_sample})
-    for dt in types:
-        rows = [r for r in per_sample if r["data_type"] == dt]
-        by_type[dt] = {f: _mean([r[f] for r in rows]) for f in _AGG_FIELDS}
-        by_type[dt]["n"] = len(rows)
+    overall = _agg(per_sample)
+    overall["error_count"] = sum(1 for r in per_sample if r.get("error"))
+    by_type = {
+        dt: _agg([r for r in per_sample if r["data_type"] == dt])
+        for dt in sorted({r["data_type"] for r in per_sample})
+    }
     return {"overall": overall, "by_data_type": by_type}
 
 

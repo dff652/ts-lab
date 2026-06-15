@@ -8,34 +8,11 @@ import pytest
 
 from benchmarks.golden_dataset.loader import list_series, load_series
 from clients import ts_platform
+from conftest import FakeResponse, FakeSession
 from ts_lab.clients.ts_platform import TSPlatformClient
 
 
-# ---- fake HTTP plumbing -------------------------------------------------------
-
-class _R:
-    def __init__(self, status=200, payload=None):
-        self.status_code = status
-        self._p = payload or {}
-        self.text = ""
-
-    def json(self):
-        return self._p
-
-
-class _S:
-    def __init__(self, resps):
-        self._r = list(resps)
-        self.calls = []
-
-    def post(self, url, headers=None, json=None, timeout=None, params=None):
-        self.calls.append(("POST", url, json))
-        return self._r.pop(0)
-
-    def get(self, url, headers=None, params=None, timeout=None):
-        self.calls.append(("GET", url, params))
-        return self._r.pop(0)
-
+# ---- fake HTTP plumbing 见 conftest.py（FakeResponse / FakeSession）-------------
 
 @pytest.fixture
 def golden(tmp_path, monkeypatch):
@@ -69,9 +46,9 @@ def test_list_series_and_data_pool(golden):
 
 
 def test_infer_index_annotations(golden):
-    sess = _S([
-        _R(200, {"run_id": "rid"}),
-        _R(200, {"status": "completed", "results": [
+    sess = FakeSession([
+        FakeResponse(200, {"run_id": "rid"}),
+        FakeResponse(200, {"status": "completed", "results": [
             {"point_name": "series_001", "success": True,
              "annotations": [{"interval": [1, 3], "type": "spike"}]}]}),
     ])
@@ -83,9 +60,9 @@ def test_infer_index_annotations(golden):
 
 
 def test_infer_timestamp_annotations_mapped(golden):
-    sess = _S([
-        _R(200, {"run_id": "r2"}),
-        _R(200, {"status": "completed", "results": [
+    sess = FakeSession([
+        FakeResponse(200, {"run_id": "r2"}),
+        FakeResponse(200, {"status": "completed", "results": [
             {"point_name": "series_001", "success": True,
              "annotations": [{"start_time": "1", "end_time": "3", "type": "spike"}]}]}),
     ])

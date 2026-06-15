@@ -100,16 +100,20 @@ def range_f1(
         return {"precision": 1.0, "recall": 1.0, "f1": 1.0,
                 "tp_pred": 0, "fp": 0, "tp_gt": 0, "fn": 0, "mean_iou_tp": 0.0}
 
-    tp_pred = sum(1 for p in pred if any(iou(p, g) >= iou_threshold for g in gt))
+    # 每条 pred / gt 与对侧的最大 IoU，各算一次（避免对每对 (p,g) 重复计算 IoU）
+    pred_best = [max((iou(p, g) for g in gt), default=0.0) for p in pred]
+    gt_best = [max((iou(p, g) for p in pred), default=0.0) for g in gt]
+
+    tp_pred = sum(1 for v in pred_best if v >= iou_threshold)
     fp = len(pred) - tp_pred
-    tp_gt = sum(1 for g in gt if any(iou(p, g) >= iou_threshold for p in pred))
+    tp_gt = sum(1 for v in gt_best if v >= iou_threshold)
     fn = len(gt) - tp_gt
 
     precision = tp_pred / len(pred) if pred else 0.0
     recall = tp_gt / len(gt) if gt else 0.0
     f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
 
-    matched = [v for p in pred if (v := max((iou(p, g) for g in gt), default=0.0)) >= iou_threshold]
+    matched = [v for v in pred_best if v >= iou_threshold]
     mean_iou_tp = sum(matched) / len(matched) if matched else 0.0
 
     return {"precision": precision, "recall": recall, "f1": f1,

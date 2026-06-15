@@ -72,10 +72,18 @@ class InferClient(Protocol):
 
 
 class Technique(Protocol):
-    """推理时增强技术的统一签名契约。"""
+    """推理时增强技术的统一签名契约（描述 baseline.detect 的真实签名）。
+
+    技术是 series_id-first + 依赖注入 `client` 的可调用；取数由 client 负责。
+    技术特有参数走 `**params`（如 self_consistency 的 n_samples）。
+    """
 
     def detect(
         self,
-        data: TimeSeriesInput,
-        params: dict | None = None,
+        series_id: str,
+        *,
+        client: InferClient = ...,
+        inference_mode: InferenceMode = "text",
+        timeout: int = 120,
+        **params: object,
     ) -> list[AnomalyInterval]: ...

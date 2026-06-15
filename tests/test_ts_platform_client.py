@@ -2,6 +2,7 @@
 
 import pytest
 
+from conftest import FakeResponse, FakeSession
 from ts_lab.clients.ts_platform import TSPlatformClient
 
 
@@ -53,36 +54,11 @@ def test_with_data_length_validation():
         )
 
 
-# ---- B1 扩展：response_format 透传 / poll 容错 / 结果归一化 ----------------------
-
-class _FakeResp:
-    def __init__(self, status=200, payload=None, text=""):
-        self.status_code = status
-        self._payload = payload if payload is not None else {}
-        self.text = text
-
-    def json(self):
-        return self._payload
-
-
-class _FakeSession:
-    """按顺序返回预置响应，记录每次调用的 (verb, url, body)。"""
-
-    def __init__(self, responses):
-        self._responses = list(responses)
-        self.calls = []
-
-    def post(self, url, headers=None, json=None, timeout=None, params=None):
-        self.calls.append(("POST", url, json))
-        return self._responses.pop(0)
-
-    def get(self, url, headers=None, params=None, timeout=None):
-        self.calls.append(("GET", url, params))
-        return self._responses.pop(0)
+# ---- B1 扩展：response_format 透传 / poll 容错 / 结果归一化（fakes 见 conftest.py）----
 
 
 def test_response_format_injected_into_method_config():
-    sess = _FakeSession([_FakeResp(200, {"success": True, "results": []})])
+    sess = FakeSession([FakeResponse(200, {"success": True, "results": []})])
     client = TSPlatformClient(api_key="ak", session=sess)
     client.infer_with_data(
         method="qwen", point_name="p", values=[1.0], timestamps=["t0"],
@@ -97,7 +73,7 @@ def test_response_format_injected_into_method_config():
 
 
 def test_submit_with_data_returns_run_id():
-    sess = _FakeSession([_FakeResp(200, {"run_id": "rid-1"})])
+    sess = FakeSession([FakeResponse(200, {"run_id": "rid-1"})])
     client = TSPlatformClient(api_key="ak", session=sess)
     assert client.submit_with_data(
         method="qwen", point_name="p", values=[1.0], timestamps=["t0"]
@@ -105,10 +81,10 @@ def test_submit_with_data_returns_run_id():
 
 
 def test_poll_result_tolerates_initial_404_then_completes():
-    sess = _FakeSession([
-        _FakeResp(404),
-        _FakeResp(200, {"status": "running"}),
-        _FakeResp(200, {"status": "completed", "results": []}),
+    sess = FakeSession([
+        FakeResponse(404),
+        FakeResponse(200, {"status": "running"}),
+        FakeResponse(200, {"status": "completed", "results": []}),
     ])
     client = TSPlatformClient(api_key="ak", session=sess)
     out = client.poll_result("rid", poll_interval=0, poll_timeout=5)
