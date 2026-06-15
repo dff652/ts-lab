@@ -1,0 +1,33 @@
+{
+  "data_type": "step",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#P6301B_P01_T.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        0,
+        16
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        73,
+        80
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        892,
+        893
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    }
+  ]
+}

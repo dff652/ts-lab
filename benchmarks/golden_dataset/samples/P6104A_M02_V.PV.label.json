@@ -1,0 +1,129 @@
+{
+  "data_type": "noisy",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#P6104A_M02_V.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        1,
+        4
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        63,
+        64
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        93,
+        96
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        133,
+        134
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        405,
+        408
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        418,
+        418
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        686,
+        687
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        717,
+        719
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        759,
+        760
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        877,
+        877
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        932,
+        934
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        968,
+        971
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        1019,
+        1020
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        1027,
+        1028
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        1096,
+        1098
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    }
+  ]
+}

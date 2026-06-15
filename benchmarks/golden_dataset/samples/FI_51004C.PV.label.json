@@ -1,0 +1,73 @@
+{
+  "data_type": "noisy",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#FI_51004C.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        53,
+        180
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        356,
+        374
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        385,
+        398
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        409,
+        424
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        467,
+        486
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        521,
+        544
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        647,
+        675
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        1088,
+        1097
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    }
+  ]
+}

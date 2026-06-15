@@ -1,18 +1,29 @@
 {
   "version": "v1-pilot",
-  "created": null,
-  "source": null,
-  "source_hash": null,
-  "samples": 0,
+  "created": "2026-06-16",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216",
+  "source_labels": "/home/share/黄金数据集测试项目-_20260428_144738_多测点标注结果.json",
+  "samples": 50,
+  "n_out_m4": 1200,
   "distribution": {
-    "data_type": {"step": 0, "noisy": 0, "constant": 0, "continuous": 0},
-    "density": {"sparse": 0, "medium": 0, "dense": 0},
-    "length": {"short": 0, "medium": 0, "long": 0},
+    "data_type": {
+      "continuous": 8,
+      "noisy": 12,
+      "step": 30
+    },
+    "label_kind": {
+      "数据中断": 2,
+      "跳变": 132,
+      "异常": 154
+    },
     "negative_samples": 0
   },
-  "annotators": [],
+  "annotators": [
+    "system",
+    "标注组长（终审&标注）"
+  ],
   "kappa_score": null,
-  "kappa_segment_count": null,
-  "leakage_risk": null,
-  "notes": "Skeleton only. Populate after Track B audit + sampling + annotation."
+  "kappa_note": "实质单标注人（标注组长 501/506，system 5/506，点级零重叠）→ kappa 不可算",
+  "leakage_risk": "low（生产真实数据，非公开集）",
+  "notes": "per-point 全段 M4(min/max 保形) → 标注墙钟 searchsorted 落 index；负样本缺(98 点皆有标注)，FP 率本轮不可测。"
 }

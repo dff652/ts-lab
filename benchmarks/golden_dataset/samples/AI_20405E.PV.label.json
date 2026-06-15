@@ -1,0 +1,25 @@
+{
+  "data_type": "step",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#AI_20405E.PV",
+  "annotators": [
+    "system"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        641,
+        653
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        1186,
+        1193
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "data_type": "noisy",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#PI_20416.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        643,
+        656
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    }
+  ]
+}

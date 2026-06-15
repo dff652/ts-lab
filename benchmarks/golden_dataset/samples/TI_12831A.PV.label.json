@@ -1,0 +1,17 @@
+{
+  "data_type": "noisy",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#TI_12831A.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        52,
+        60
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    }
+  ]
+}

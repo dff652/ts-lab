@@ -1,0 +1,49 @@
+{
+  "data_type": "continuous",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#P6203A_P02_V.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        0,
+        6
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        375,
+        384
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        855,
+        865
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        887,
+        894
+      ],
+      "type": "跳变",
+      "confidence": 1.0
+    },
+    {
+      "interval": [
+        922,
+        932
+      ],
+      "type": "异常",
+      "confidence": 1.0
+    }
+  ]
+}

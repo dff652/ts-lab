@@ -1,0 +1,17 @@
+{
+  "data_type": "continuous",
+  "source": "iotdb:root.zhlh_202307_202412.ZHLH_4C_1216#FI_50101.PV",
+  "annotators": [
+    "标注组长（终审&标注）"
+  ],
+  "intervals": [
+    {
+      "interval": [
+        1082,
+        1096
+      ],
+      "type": "数据中断",
+      "confidence": 1.0
+    }
+  ]
+}

@@ -27,7 +27,7 @@ This file is the **single source of truth** for project planning. The session-in
 | Track | 内容 | Day 1 投入 | 状态 |
 |---|---|---|---|
 | **A 工程** | ts-lab 仓库 + 客户端 + baseline + 评测/runner | 1-2 小时 | ✅ **Phase 1 完成（2026-06-15，commit cddf7a0）**：types/metrics(对齐 ts_quality)/客户端+适配器/loader/baseline/robust_parser Tier1-4 + 2B 统计检验 + runner 雏形(mock 可跑)；/simplify 清理已应用待提交 |
-| **B 数据** | audit + 50 pilot 标注 + kappa | 1-2 小时 | 🔴 **未开始 = 当前唯一关键瓶颈**（manifest samples=0，阻塞所有 F1 验证）；需先拍 3 决策（见 §下一步与待决） |
+| **B 数据** | audit + 50 pilot 标注 + kappa | — | ✅ **v1-pilot 50 样本已建（2026-06-16）**：真实 ZHLH 标注(98点/506区间)→data100 时序→M4(1200)+datetime→index；manifest + audit 就绪；kappa 不可算(单标注人→null)；缺负样本。真 Qwen-VL baseline 待平台联调 |
 | **C 平台** | ~~3 个 ts-platform issue + 跟进合并~~ → 直接实装 3 个 ts-platform 改动 | 1-2 小时 | 🟡 草稿完成；已复核 ts-platform v2.0.4：Issue 1/2 未落地，Issue 3 部分能力已有（raw_text 捕获 + raw_output/诊断预览），仍需按 lab 需求校准 API surface |
 
 **三轨必须 Day 1 同步启动**，不是顺序。
@@ -36,16 +36,18 @@ This file is the **single source of truth** for project planning. The session-in
 
 **收尾**：/simplify 清理（7 处：range_f1 去 3× IoU 重算 / 客户端 `_prepare_data_payload` 去重 / Technique Protocol 对齐真实签名 / 测试 fakes 收敛到 `tests/conftest.py` / 移除 poll 死代码 / 收敛 normalize annotation 形态 / `_mean` 注释）已应用 + 验证（py_compile + inline 复现），**停在工作区未提交** → 建议新 commit。
 
-**待拍板（gate Track B / 2A，未定前关键路径无法推进）**：
-1. 数据来源：真实生产 TS 数据 vs 合成？
-2. 标注：第二标注人是谁（kappa≥0.7 需双标）？kappa<0.7 回退策略？
-3. baseline 联调后端：本地 vLLM（规避平台 A5）vs external API（需先做 429 重试）？
+**已解决**（用户 2026-06-16 提供数据）：① 数据来源=ZHLH golden（data100）；② 标注=单标注人，接受 kappa=null。**v1-pilot 50 样本已建**。
+
+**仍待拍板**：
+1. **baseline 联调后端**：本地 vLLM（规避平台 A5）vs external API（需先做 429 重试）？—— 决定真 Qwen-VL baseline 怎么跑。
+2. 负样本：是否补 5-10 条无异常序列（当前 FP 率不可测）？
+3. 是否装 ts_quality（启用 canonical Point-F1）。
 
 **建议推进顺序**：
-1. 提交 /simplify cleanup（新 commit）
-2. 写 Track B 工具脚本（`benchmarks/scripts/` 的 audit/sample_selector/kappa_calc）—— 写码不依赖数据，写好后定下数据源即可直接跑（不阻塞）
-3. 拍板 3 决策 → 跑 2A golden dataset → Phase 3 baseline 三次验证（runner 已就绪）
-4. 平台会话并行做 A1（解锁 guided_json）+ A5（若 baseline 走 external API）
+1. ✅ /simplify cleanup 已提交；✅ Track B v1-pilot 已建（n-sigma floor F1@0.5=0.042 跑通管道）
+2. **真 Qwen-VL baseline**（需 ts-platform 在线）：注册自建端点 provider → `run_benchmark --technique baseline --dataset v1-pilot`（真客户端）→ 对比 n-sigma floor
+3. 平台会话做 A1（解锁 guided_json）+ A5（若 baseline 走 external API）
+4. Phase 2 技术：guided_json（依赖 A1）/ self_consistency / self_critique / robust_parser Tier5（均不依赖平台 A4）
 
 完整两仓路线图见 `../../ts-platform/docs/designs/design-api-inference-migration.md §9`。
 
@@ -635,7 +637,8 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - 2026-06-15 **API 迁移 + Phase 1 地基**：生产改接远端 OpenAI 兼容 API（不提供 GPU、不用 vLLM）。完成评估方案（权威文档 `ts-platform/docs/designs/design-api-inference-migration.md` + lab `docs/api-migration-plan.md` + `docs/integration-sop.md` 联调 SOP）。落地：`techniques/types.py`（类型契约，区间 inclusive）、`eval/metrics.py`（iou 改 inclusive + point_f1 委托 ts_quality + range_f1/per_data_type）、`ts_lab/clients/ts_platform.py`（vendor ts-quality-evaluator 客户端 + response_format 透传/poll/normalize_result）、`clients/ts_platform.py`（series_id→本地 loader→with-data 适配器）、`benchmarks/golden_dataset/loader.py`。加依赖 `ts_quality>=0.6.3`。
 - 2026-06-15 **2B 统计检验**：`eval/compare.py` 实装 paired_bootstrap / mcnemar / comparison_table（RC-8 口径）。
 - 2026-06-15 **Phase 3 runner 雏形**：`benchmarks/run_benchmark.py` 实装（动态加载技术 → loader 取样 → metrics(per data_type) → compare → CSV+MD；`--mock` 离线冒烟）。新增 `tests/{test_metrics,test_compare,test_loader_and_adapter,test_run_benchmark}.py`。⚠️ iou 语义变更（e-exclusive→inclusive），已记录 benchmark-methodology.md，已跑 baseline 数字须重跑。当前瓶颈 = Track B golden dataset（仍 0 样本）。
-- 2026-06-16 /simplify 质量清理 7 处（range_f1 去 3× IoU 重算 / 客户端 `_prepare_data_payload` 去重 / Technique Protocol 对齐真实签名 / 测试 fakes → `tests/conftest.py` / 移除 poll 死代码 / 收敛 normalize annotation 两形态 / `_mean` 注释）。已验证（py_compile + inline 复现），停在工作区**待提交**。
+- 2026-06-16 /simplify 质量清理 7 处（range_f1 去 3× IoU 重算 / 客户端 `_prepare_data_payload` 去重 / Technique Protocol 对齐真实签名 / 测试 fakes → `tests/conftest.py` / 移除 poll 死代码 / 收敛 normalize annotation 两形态 / `_mean` 注释）。已验证（py_compile + inline 复现）。
+- 2026-06-16 **Track B v1-pilot golden dataset 落地**：从 /home/share 真实标注(506/98)+`data100` 时序，`benchmarks/scripts/build_golden.py`（M4 n_out=1200, datetime→index, seed=42）建 **50 样本**（data_type step30/noisy12/continuous8；label 异常154/跳变132/数据中断2）+ manifest + `audit/data-audit-2026-06-16.md`。kappa=null（单标注人）。**n-sigma 参考基线经真 runner 跑通全 50**：Range-F1@0.5=0.042 /@0.3=0.118（floor），证明 loader/runner/metrics 全链路消费真实数据 OK。真 Qwen-VL baseline 待 ts-platform 联调（需注册自建端点 provider + `pip install -e ../../ts_quality`）。
 
 ---
 
