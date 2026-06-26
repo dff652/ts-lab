@@ -13,6 +13,7 @@ This is a **harness** (Python decides control flow, LLM is called as a function)
 - **Design doc**: [ts-platform/docs/design-vl-self-refinement.md](../ts-platform/docs/design-vl-self-refinement.md) ⭐ read this first
 - **Discussion archive**: [ts-platform/docs/session-2026-04-25.md](../ts-platform/docs/session-2026-04-25.md)
 - **Status**: Phase 1 foundation complete (2026-06-15) — types/metrics/client/loader landed; see [docs/api-migration-plan.md](docs/api-migration-plan.md) §8 + roadmap in [ts-platform design §9](../../ts-platform/docs/designs/design-api-inference-migration.md)
+- **Progress log**: [docs/report/PROGRESS_REPORT.md](docs/report/PROGRESS_REPORT.md) — 开发工作日志（§3 每日详情 / §4 周报 / §5 当前状态与下一步），镜像 ts-platform 报告版式，随项目持续追加
 
 ## Project Structure
 

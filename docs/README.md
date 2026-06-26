@@ -12,6 +12,7 @@ ts-lab 的执行细节文档。治理 / 设计文档放在 `ts-platform/docs/`�
 | `reproducibility.md` | manifest schema + 版本锁定 + 种子控制 | TODO |
 | `experiments/` | 单实验报告 | 持续累积 |
 | `experiments/template.md` | 报告模板（作起点） | ✅ |
+| `report/PROGRESS_REPORT.md` | 开发工作日志（日报 / 周报 / 当前状态与下一步） | ✅ 持续累积 |
 
 ## 文档分布
 

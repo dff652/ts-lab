@@ -639,6 +639,7 @@ design §15.6 默认序：robust_parser → guided_json → baseline → ...
 - 2026-06-15 **Phase 3 runner 雏形**：`benchmarks/run_benchmark.py` 实装（动态加载技术 → loader 取样 → metrics(per data_type) → compare → CSV+MD；`--mock` 离线冒烟）。新增 `tests/{test_metrics,test_compare,test_loader_and_adapter,test_run_benchmark}.py`。⚠️ iou 语义变更（e-exclusive→inclusive），已记录 benchmark-methodology.md，已跑 baseline 数字须重跑。当前瓶颈 = Track B golden dataset（仍 0 样本）。
 - 2026-06-16 /simplify 质量清理 7 处（range_f1 去 3× IoU 重算 / 客户端 `_prepare_data_payload` 去重 / Technique Protocol 对齐真实签名 / 测试 fakes → `tests/conftest.py` / 移除 poll 死代码 / 收敛 normalize annotation 两形态 / `_mean` 注释）。已验证（py_compile + inline 复现）。
 - 2026-06-16 **Track B v1-pilot golden dataset 落地**：从 /home/share 真实标注(506/98)+`data100` 时序，`benchmarks/scripts/build_golden.py`（M4 n_out=1200, datetime→index, seed=42）建 **50 样本**（data_type step30/noisy12/continuous8；label 异常154/跳变132/数据中断2）+ manifest + `audit/data-audit-2026-06-16.md`。kappa=null（单标注人）。**n-sigma 参考基线经真 runner 跑通全 50**：Range-F1@0.5=0.042 /@0.3=0.118（floor），证明 loader/runner/metrics 全链路消费真实数据 OK。真 Qwen-VL baseline 待 ts-platform 联调（需注册自建端点 provider + `pip install -e ../../ts_quality`）。
+- 2026-06-26 生成 `docs/report/PROGRESS_REPORT.md` **开发工作日志**（镜像 ts-platform 报告版式）：§1 整体进度 + §2 开发日历 + §3 每日详情（6 活跃日，基于真实 git diff）+ §4 周报 + §5 当前状态/下一步 + §6 日报/周报维护约定。多 agent 工作流生成 + 对照 git 事实校验，修正 3 处数字（源码合计 2350 行 / baseline 8 单测 / docs 计数口径）。本报告记叙事性工作日志，与本 TODO（任务状态流转单一事实源）分工互补。
 
 ---
 
